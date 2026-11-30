@@ -30,16 +30,16 @@ def to_e164(raw, default_country_code=None):
 	if not country_code or not number.isdigit():
 		return None
 
-	if not number.startswith("0"):
-		if number.startswith(country_code):
-			if _is_valid_international(number, country_code):
-				return "+" + number
-			# Starts with the country digits but is not a valid international number.
-			# Prefix it only when it is a valid national number; otherwise reject it
-			# rather than produce a number that belongs to someone else.
-			if not _is_valid_national(number, country_code):
-				return None
-	candidate = "+" + country_code + number.lstrip("0")
+	national = number.lstrip("0")
+	if national.startswith(country_code):
+		if _is_valid_international(national, country_code):
+			return "+" + national
+		# Starts with the country digits but is not a valid international number.
+		# Prefix it only when it is a valid national number; otherwise reject it
+		# rather than produce a number that belongs to someone else.
+		if not _is_valid_national(national, country_code):
+			return None
+	candidate = "+" + country_code + national
 	return candidate if _E164_RE.match(candidate) else None
 
 

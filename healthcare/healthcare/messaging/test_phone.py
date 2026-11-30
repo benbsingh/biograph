@@ -37,6 +37,18 @@ class TestToE164(unittest.TestCase):
 		self.assertIsNone(to_e164("910000000000", "91"))
 		self.assertIsNone(to_e164("9100000000000", "+91"))
 
+	def test_trunk_zero_then_country_code_is_not_prefixed_again(self):
+		# 0 + 919876543210: the trunk 0 is dropped, and the rest is already a valid
+		# international number, so it must not become +91919876543210.
+		self.assertEqual(to_e164("0919876543210", "+91"), "+919876543210")
+
+	def test_trunk_zero_then_invalid_country_code_prefix_is_rejected(self):
+		# 0 + 910000000000 is neither a valid international nor a valid national number.
+		self.assertIsNone(to_e164("0910000000000", "+91"))
+
+	def test_trunk_zero_local_number_gets_country_code_once(self):
+		self.assertEqual(to_e164("09876543210", "+91"), "+919876543210")
+
 	def test_local_number_that_starts_with_country_digits_is_still_prefixed(self):
 		# 9112345678 is not a valid Indian number with 91 in front, so it is local.
 		self.assertEqual(to_e164("9112345678", "+91"), "+919112345678")
