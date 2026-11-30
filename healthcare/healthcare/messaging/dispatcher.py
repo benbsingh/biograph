@@ -26,7 +26,7 @@ def send_patient_message(number, message, alert, reference_doctype=None, referen
 		settings = frappe.get_single(SETTINGS_DOCTYPE)
 	except Exception:
 		# Without readable settings, keep the existing SMS behaviour.
-		frappe.log_error(frappe.get_traceback(), _("WhatsApp Settings could not be read"))
+		frappe.log_error(title=_("WhatsApp Settings could not be read"), message=frappe.get_traceback())
 		settings = None
 
 	if not settings or not settings.enabled:
@@ -36,7 +36,7 @@ def send_patient_message(number, message, alert, reference_doctype=None, referen
 	try:
 		return _send_enabled(settings, number, message, alert, reference_doctype, reference_name)
 	except Exception:
-		frappe.log_error(frappe.get_traceback(), _("WhatsApp alert could not be processed"))
+		frappe.log_error(title=_("WhatsApp alert could not be processed"), message=frappe.get_traceback())
 		return {"enabled": True, "channel": None, "status": "Failed"}
 
 
@@ -60,7 +60,7 @@ def _send_enabled(settings, number, message, alert, reference_doctype, reference
 		return {"enabled": True, "channel": "WhatsApp", "status": "Sent"}
 
 	_log_message(channel="WhatsApp", status="Failed", error=result.error, **log)
-	frappe.log_error(result.error, _("WhatsApp alert failed"))
+	frappe.log_error(title=_("WhatsApp alert failed"), message=result.error)
 
 	if not settings.fallback_to_sms:
 		return {"enabled": True, "channel": "WhatsApp", "status": "Failed"}
@@ -68,7 +68,7 @@ def _send_enabled(settings, number, message, alert, reference_doctype, reference
 	try:
 		send_sms(receiver_list=[number], msg=message)
 	except Exception:
-		frappe.log_error(frappe.get_traceback(), _("SMS fallback failed"))
+		frappe.log_error(title=_("SMS fallback failed"), message=frappe.get_traceback())
 		_log_message(channel="SMS", status="Failed", error="SMS fallback failed", **log)
 		return {"enabled": True, "channel": "SMS", "status": "Failed"}
 
@@ -126,4 +126,4 @@ def _log_message(
 			}
 		).insert(ignore_permissions=True)
 	except Exception:
-		frappe.log_error(frappe.get_traceback(), _("Patient Message Log could not be saved"))
+		frappe.log_error(title=_("Patient Message Log could not be saved"), message=frappe.get_traceback())
