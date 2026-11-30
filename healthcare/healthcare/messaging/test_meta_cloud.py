@@ -40,6 +40,18 @@ class TestMetaCloudProvider(unittest.TestCase):
 		)
 
 	@patch("healthcare.healthcare.messaging.providers.meta_cloud.requests.post")
+	def test_2xx_without_message_id_is_accepted_with_empty_id(self, post):
+		# Meta accepted the message (2xx); a missing id must not become a failure,
+		# or the dispatcher would send the same message again by SMS.
+		post.return_value = _response(200, {})
+
+		result = self.provider.send_template("+919876543210", "t", "en", "x")
+
+		self.assertTrue(result.ok)
+		self.assertFalse(result.unknown)
+		self.assertEqual(result.message_id, "")
+
+	@patch("healthcare.healthcare.messaging.providers.meta_cloud.requests.post")
 	def test_api_error_returns_failed_result_without_token(self, post):
 		post.return_value = _response(400, {"error": {"message": "Template not approved"}})
 

@@ -30,8 +30,15 @@ def to_e164(raw, default_country_code=None):
 	if not country_code or not number.isdigit():
 		return None
 
-	if not number.startswith("0") and _is_valid_international(number, country_code):
-		return "+" + number
+	if not number.startswith("0"):
+		if number.startswith(country_code):
+			if _is_valid_international(number, country_code):
+				return "+" + number
+			# Starts with the country digits but is not a valid international number.
+			# Prefix it only when it is a valid national number; otherwise reject it
+			# rather than produce a number that belongs to someone else.
+			if not _is_valid_national(number, country_code):
+				return None
 	candidate = "+" + country_code + number.lstrip("0")
 	return candidate if _E164_RE.match(candidate) else None
 
@@ -45,3 +52,19 @@ def _is_valid_international(digits, country_code):
 	except phonenumbers.NumberParseException:
 		return False
 	return phonenumbers.is_valid_number(parsed) and _E164_RE.match("+" + digits) is not None
+
+
+def _is_valid_national(digits, country_code):
+	"""True when digits is a valid national number in any region of country_code."""
+	try:
+		regions = phonenumbers.region_codes_for_country_code(int(country_code))
+	except ValueError:
+		return False
+	for region in regions:
+		try:
+			parsed = phonenumbers.parse(digits, region)
+		except phonenumbers.NumberParseException:
+			continue
+		if phonenumbers.is_valid_number(parsed):
+			return True
+	return False

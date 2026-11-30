@@ -51,10 +51,12 @@ class MetaCloudProvider:
 		if response.status_code >= 400:
 			return SendResult(ok=False, error=_graph_error(response))
 
+		# A 2xx response means Meta accepted the message. A missing id only loses the
+		# reference, so it must not look like a failure (that would send an SMS duplicate).
 		try:
 			message_id = response.json()["messages"][0]["id"]
 		except (ValueError, KeyError, IndexError, TypeError):
-			return SendResult(ok=False, error="WhatsApp response had no message id")
+			message_id = ""
 		return SendResult(ok=True, message_id=message_id)
 
 

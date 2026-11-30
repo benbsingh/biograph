@@ -89,6 +89,17 @@ class TestSendPatientMessage(unittest.TestCase):
 		self.assertEqual(self.logged[-1]["recipient"], "09876543210")
 		self.assertEqual(self.logged[-1]["reference_name"], "PAT-1")
 
+	def test_accepted_without_message_id_does_not_fall_back_to_sms(self):
+		self._use_settings(FakeSettings(fallback_to_sms=1))
+		self._use_provider(SendResult(ok=True, message_id=""))
+
+		result = send_patient_message("9876543210", "Hello", "registration", "Patient", "PAT-1")
+
+		self.send_sms.assert_not_called()
+		self.assertEqual(result, {"enabled": True, "channel": "WhatsApp", "status": "Sent"})
+		self.assertEqual(self.logged[-1]["status"], "Sent")
+		self.assertEqual(self.logged[-1]["provider_message_id"], "")
+
 	def test_api_error_with_fallback_sends_sms_and_logs_failure(self):
 		self._use_settings(FakeSettings(fallback_to_sms=1))
 		self._use_provider(SendResult(ok=False, error="WhatsApp API error 400: Template not approved"))
