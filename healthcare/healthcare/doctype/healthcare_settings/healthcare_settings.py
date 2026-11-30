@@ -6,8 +6,9 @@ import json
 
 import frappe
 from frappe import _
-from frappe.core.doctype.sms_settings.sms_settings import send_sms
 from frappe.model.document import Document
+
+from healthcare.healthcare.messaging.dispatcher import send_patient_message
 
 
 class HealthcareSettings(Document):
@@ -69,8 +70,7 @@ def send_registration_sms(doc):
 				context["comments"] = json.loads(doc.get("_comments"))
 			messages = frappe.db.get_single_value("Healthcare Settings", "registration_msg")
 			messages = frappe.render_template(messages, context)
-			number = [doc.mobile]
-			send_sms(number, messages)
+			send_patient_message(doc.mobile, messages, "registration", "Patient", doc.name)
 		else:
 			frappe.msgprint(doc.name + " has no mobile number to send registration SMS", alert=True)
 

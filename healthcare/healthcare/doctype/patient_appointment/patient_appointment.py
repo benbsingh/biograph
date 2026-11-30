@@ -8,7 +8,6 @@ from datetime import datetime, timedelta
 
 import frappe
 from frappe import _
-from frappe.core.doctype.sms_settings.sms_settings import send_sms
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.utils import add_to_date, flt, format_date, get_datetime, get_link_to_form, get_time, getdate, today
@@ -28,6 +27,7 @@ from healthcare.healthcare.doctype.healthcare_settings.healthcare_settings impor
 from healthcare.healthcare.doctype.patient_insurance_coverage.patient_insurance_coverage import (
 	make_insurance_coverage,
 )
+from healthcare.healthcare.messaging.dispatcher import send_patient_message
 from healthcare.healthcare.utils import get_appointment_billing_item_and_rate
 
 
@@ -1451,7 +1451,7 @@ def send_confirmation_msg(doc):
 	if frappe.db.get_single_value("Healthcare Settings", "send_appointment_confirmation"):
 		message = frappe.db.get_single_value("Healthcare Settings", "appointment_confirmation_msg")
 		try:
-			send_message(doc, message)
+			send_message(doc, message, "appointment_confirmation")
 		except Exception:
 			frappe.log_error(frappe.get_traceback(), _("Appointment Confirmation Message Not Sent"))
 			frappe.msgprint(_("Appointment Confirmation Message Not Sent"), indicator="orange")
@@ -1503,11 +1503,11 @@ def send_appointment_reminder():
 		for appointment in appointment_list:
 			doc = frappe.get_doc("Patient Appointment", appointment.name)
 			message = frappe.db.get_single_value("Healthcare Settings", "appointment_reminder_msg")
-			send_message(doc, message)
+			send_message(doc, message, "appointment_reminder")
 			frappe.db.set_value("Patient Appointment", doc.name, "reminded", 1)
 
 
-def send_message(doc, message):
+def send_message(doc, message, alert):
 	patient_mobile = frappe.db.get_value("Patient", doc.patient, "mobile")
 	if patient_mobile:
 		context = {"doc": doc, "alert": doc, "comments": None}
@@ -1516,9 +1516,8 @@ def send_message(doc, message):
 
 		# jinja to string convertion happens here
 		message = frappe.render_template(message, context)
-		number = [patient_mobile]
 		try:
-			send_sms(number, message)
+			send_patient_message(patient_mobile, message, alert, "Patient Appointment", doc.name)
 		except Exception as e:
 			frappe.msgprint(_("SMS not sent, please check SMS Settings"), alert=True)
 
