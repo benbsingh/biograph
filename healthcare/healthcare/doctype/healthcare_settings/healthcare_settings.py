@@ -75,12 +75,8 @@ def send_lab_test_message(lab_test, number, message, alert):
 
 	result = send_patient_message(number, message, alert, "Lab Test", lab_test)
 	if result["enabled"] and result["status"] == "Sent":
-		_mark_lab_test_sms_sent(lab_test)
+		frappe.db.set_value("Lab Test", lab_test, "sms_sent", 1)
 	return result
-
-
-def _mark_lab_test_sms_sent(lab_test):
-	frappe.db.set_value("Lab Test", lab_test, "sms_sent", 1)
 
 
 def send_registration_sms(doc):

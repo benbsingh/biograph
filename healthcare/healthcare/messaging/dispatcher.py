@@ -81,7 +81,7 @@ def _send_whatsapp_template(settings, to, message, alert):
 		template = settings.get(f"tpl_{alert}")
 		if not template:
 			raise WhatsAppNotConfigured(f"No WhatsApp template is set for {alert}")
-		provider = get_provider(settings)
+		provider = _get_provider(settings)
 		return provider.send_template(to, template, settings.language_code or "en", message)
 	except WhatsAppNotConfigured as exc:
 		return SendResult(ok=False, error=str(exc))
@@ -90,8 +90,7 @@ def _send_whatsapp_template(settings, to, message, alert):
 		return SendResult(ok=False, error=f"WhatsApp send failed: {type(exc).__name__}")
 
 
-def get_provider(settings=None):
-	settings = settings or frappe.get_single(SETTINGS_DOCTYPE)
+def _get_provider(settings):
 	access_token = settings.get_password("access_token", raise_exception=False)
 	if not (settings.phone_number_id and access_token):
 		raise WhatsAppNotConfigured("WhatsApp Settings needs a Phone Number ID and an Access Token")

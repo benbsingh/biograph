@@ -2,13 +2,13 @@ import re
 
 import requests
 
-from healthcare.healthcare.messaging.providers.base import SendResult, WhatsAppProvider
+from healthcare.healthcare.messaging.providers.base import SendResult
 
 GRAPH_URL = "https://graph.facebook.com/{api_version}/{phone_number_id}/messages"
 TIMEOUT_SECONDS = 5
 
 
-class MetaCloudProvider(WhatsAppProvider):
+class MetaCloudProvider:
 	"""WhatsApp Cloud API (Meta Graph API) sender."""
 
 	def __init__(self, phone_number_id, access_token, api_version):
