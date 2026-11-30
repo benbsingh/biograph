@@ -59,6 +59,12 @@ def _send_enabled(settings, number, message, alert, reference_doctype, reference
 		_log_message(channel="WhatsApp", status="Sent", provider_message_id=result.message_id, **log)
 		return {"enabled": True, "channel": "WhatsApp", "status": "Sent"}
 
+	if result.unknown:
+		# Meta may already have accepted the message, so an SMS would risk a duplicate.
+		_log_message(channel="WhatsApp", status="Unknown", error=result.error, **log)
+		frappe.log_error(title=_("WhatsApp alert outcome unknown"), message=result.error)
+		return {"enabled": True, "channel": "WhatsApp", "status": "Unknown"}
+
 	_log_message(channel="WhatsApp", status="Failed", error=result.error, **log)
 	frappe.log_error(title=_("WhatsApp alert failed"), message=result.error)
 

@@ -50,11 +50,32 @@ class TestMetaCloudProvider(unittest.TestCase):
 		self.assertNotIn(TOKEN, result.error)
 
 	@patch("healthcare.healthcare.messaging.providers.meta_cloud.requests.post")
-	def test_timeout_returns_failed_result_without_token(self, post):
-		post.side_effect = requests.Timeout(f"timed out calling with {TOKEN}")
+	def test_read_timeout_is_unknown_outcome_without_token(self, post):
+		post.side_effect = requests.ReadTimeout(f"timed out reading with {TOKEN}")
 
 		result = self.provider.send_template("+919876543210", "t", "en", "x")
 
 		self.assertFalse(result.ok)
-		self.assertEqual(result.error, "WhatsApp request failed: Timeout")
+		self.assertTrue(result.unknown)
+		self.assertEqual(result.error, "WhatsApp request outcome unknown: ReadTimeout")
 		self.assertNotIn(TOKEN, result.error)
+
+	@patch("healthcare.healthcare.messaging.providers.meta_cloud.requests.post")
+	def test_connection_error_is_definitive_failure_without_token(self, post):
+		post.side_effect = requests.ConnectionError(f"refused with {TOKEN}")
+
+		result = self.provider.send_template("+919876543210", "t", "en", "x")
+
+		self.assertFalse(result.ok)
+		self.assertFalse(result.unknown)
+		self.assertEqual(result.error, "WhatsApp request failed: ConnectionError")
+		self.assertNotIn(TOKEN, result.error)
+
+	@patch("healthcare.healthcare.messaging.providers.meta_cloud.requests.post")
+	def test_connect_timeout_is_definitive_failure(self, post):
+		post.side_effect = requests.ConnectTimeout("connect timed out")
+
+		result = self.provider.send_template("+919876543210", "t", "en", "x")
+
+		self.assertFalse(result.ok)
+		self.assertFalse(result.unknown)

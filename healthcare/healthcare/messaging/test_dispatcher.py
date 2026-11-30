@@ -113,6 +113,28 @@ class TestSendPatientMessage(unittest.TestCase):
 		self.assertEqual(result["status"], "Failed")
 		self.assertEqual([(r["channel"], r["status"]) for r in self.logged], [("WhatsApp", "Failed")])
 
+	def test_read_timeout_is_unknown_and_never_sends_sms(self):
+		self._use_settings(FakeSettings(fallback_to_sms=1))
+		self._use_provider(
+			SendResult(ok=False, unknown=True, error="WhatsApp request outcome unknown: ReadTimeout")
+		)
+
+		result = send_patient_message("9876543210", "Hello", "registration", "Patient", "PAT-1")
+
+		self.send_sms.assert_not_called()
+		self.assertEqual(result, {"enabled": True, "channel": "WhatsApp", "status": "Unknown"})
+		self.assertEqual([(r["channel"], r["status"]) for r in self.logged], [("WhatsApp", "Unknown")])
+		self.assertEqual(self.logged[0]["reference_name"], "PAT-1")
+
+	def test_connection_failure_falls_back_to_sms(self):
+		self._use_settings(FakeSettings(fallback_to_sms=1))
+		self._use_provider(SendResult(ok=False, error="WhatsApp request failed: ConnectionError"))
+
+		result = send_patient_message("9876543210", "Hello", "registration")
+
+		self.send_sms.assert_called_once_with(receiver_list=["9876543210"], msg="Hello")
+		self.assertEqual(result["channel"], "SMS")
+
 	def test_missing_token_falls_back_to_sms(self):
 		self._use_settings(FakeSettings(access_token="", fallback_to_sms=1))
 		provider_cls = patch(f"{DISPATCHER}.MetaCloudProvider")

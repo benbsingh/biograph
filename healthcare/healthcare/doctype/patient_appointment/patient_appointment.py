@@ -1501,10 +1501,20 @@ def send_appointment_reminder():
 		)
 
 		for appointment in appointment_list:
-			doc = frappe.get_doc("Patient Appointment", appointment.name)
-			message = frappe.db.get_single_value("Healthcare Settings", "appointment_reminder_msg")
-			send_message(doc, message, "appointment_reminder")
-			frappe.db.set_value("Patient Appointment", doc.name, "reminded", 1)
+			_send_appointment_reminder(appointment.name)
+
+
+def _send_appointment_reminder(name):
+	"""Send one reminder and commit it, so a failure here cannot undo or repeat other reminders."""
+	try:
+		doc = frappe.get_doc("Patient Appointment", name)
+		message = frappe.db.get_single_value("Healthcare Settings", "appointment_reminder_msg")
+		send_message(doc, message, "appointment_reminder")
+		frappe.db.set_value("Patient Appointment", doc.name, "reminded", 1)
+		frappe.db.commit()
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error(title=_("Appointment reminder could not be sent"), message=frappe.get_traceback())
 
 
 def send_message(doc, message, alert):

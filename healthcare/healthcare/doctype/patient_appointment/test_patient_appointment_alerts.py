@@ -60,6 +60,42 @@ class TestAppointmentAlerts(unittest.TestCase):
 		send.assert_called_once_with(self.appointment, "Soon", "appointment_reminder")
 		self.db.set_value.assert_called_once_with("Patient Appointment", "APPT-1", "reminded", 1)
 
+	def test_failing_appointment_does_not_stop_the_others(self):
+		self.db.get_single_value.side_effect = _single_values(
+			send_appointment_reminder=1, remind_before="01:00:00", appointment_reminder_msg="Soon"
+		)
+		self.db.get_all.return_value = [
+			frappe._dict(name="APPT-1"),
+			frappe._dict(name="APPT-2"),
+			frappe._dict(name="APPT-3"),
+		]
+		docs = {name: frappe._dict(name=name) for name in ["APPT-1", "APPT-2", "APPT-3"]}
+
+		def get_doc(doctype, name):
+			if name == "APPT-2":
+				raise RuntimeError("bad record")
+			return docs[name]
+
+		with (
+			patch(f"{MODULE}.frappe.get_doc", side_effect=get_doc),
+			patch(f"{MODULE}.send_message") as send,
+			patch("frappe.log_error") as log_error,
+			patch("frappe.get_traceback", return_value="traceback"),
+		):
+			module.send_appointment_reminder()
+
+		self.assertEqual([c.args[0].name for c in send.call_args_list], ["APPT-1", "APPT-3"])
+		self.assertEqual(
+			[c.args for c in self.db.set_value.call_args_list],
+			[
+				("Patient Appointment", "APPT-1", "reminded", 1),
+				("Patient Appointment", "APPT-3", "reminded", 1),
+			],
+		)
+		self.assertEqual(self.db.commit.call_count, 2)
+		self.db.rollback.assert_called_once()
+		log_error.assert_called_once()
+
 	def test_send_message_never_raises_when_dispatcher_fails(self):
 		with (
 			patch(f"{MODULE}.send_patient_message", side_effect=RuntimeError("boom")),

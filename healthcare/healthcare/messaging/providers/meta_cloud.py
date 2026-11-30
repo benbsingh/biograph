@@ -37,8 +37,16 @@ class MetaCloudProvider:
 
 		try:
 			response = requests.post(url, json=payload, headers=headers, timeout=TIMEOUT_SECONDS)
-		except requests.RequestException as exc:
+		except requests.ConnectionError as exc:
+			# Connection failures (including connect timeouts) happen before the request is sent.
 			return SendResult(ok=False, error=f"WhatsApp request failed: {type(exc).__name__}")
+		except requests.RequestException as exc:
+			# A read timeout happens after the request was sent, so Meta may have accepted it.
+			return SendResult(
+				ok=False,
+				unknown=True,
+				error=f"WhatsApp request outcome unknown: {type(exc).__name__}",
+			)
 
 		if response.status_code >= 400:
 			return SendResult(ok=False, error=_graph_error(response))

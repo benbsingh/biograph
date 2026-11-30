@@ -18,6 +18,26 @@ class TestToE164(unittest.TestCase):
 		self.assertEqual(to_e164("09876543210", "91"), "+919876543210")
 		self.assertEqual(to_e164("9876543210", "+91"), "+919876543210")
 
+	def test_local_number_with_trunk_zero_gets_country_code_once(self):
+		self.assertEqual(to_e164("09876543210", "+91"), "+919876543210")
+		self.assertEqual(to_e164("09876543210", "91"), "+919876543210")
+
+	def test_local_number_without_trunk_zero_gets_country_code_once(self):
+		self.assertEqual(to_e164("9876543210", "+91"), "+919876543210")
+		self.assertEqual(to_e164("9876543210", "91"), "+919876543210")
+
+	def test_number_already_containing_country_code_is_not_prefixed_again(self):
+		self.assertEqual(to_e164("919876543210", "+91"), "+919876543210")
+		self.assertEqual(to_e164("919876543210", "91"), "+919876543210")
+
+	def test_local_number_that_starts_with_country_digits_is_still_prefixed(self):
+		# 9112345678 is not a valid Indian number with 91 in front, so it is local.
+		self.assertEqual(to_e164("9112345678", "+91"), "+919112345678")
+
+	def test_plain_e164_number_is_kept_regardless_of_default_country(self):
+		self.assertEqual(to_e164("+919876543210", "+1"), "+919876543210")
+		self.assertEqual(to_e164("+919876543210", None), "+919876543210")
+
 	def test_missing_country_code_is_rejected(self):
 		self.assertIsNone(to_e164("9876543210"))
 		self.assertIsNone(to_e164("9876543210", ""))
