@@ -6,6 +6,7 @@ import json
 
 import frappe
 from frappe import _
+from frappe.core.doctype.sms_settings.sms_settings import check_sms_permission
 from frappe.model.document import Document
 
 from healthcare.healthcare.messaging.dispatcher import send_patient_message
@@ -60,6 +61,26 @@ def get_sms_text(doc):
 	sms_text["printed"] = frappe.render_template(printed, context)
 
 	return sms_text
+
+
+LAB_TEST_ALERTS = ("lab_emailed", "lab_printed")
+
+
+@frappe.whitelist()
+def send_lab_test_message(lab_test, number, message, alert):
+	"""Send a lab test notification to the patient, over WhatsApp when enabled, else SMS."""
+	check_sms_permission()
+	if alert not in LAB_TEST_ALERTS:
+		frappe.throw(_("Invalid lab test message type"))
+
+	result = send_patient_message(number, message, alert, "Lab Test", lab_test)
+	if result["enabled"] and result["status"] == "Sent":
+		_mark_lab_test_sms_sent(lab_test)
+	return result
+
+
+def _mark_lab_test_sms_sent(lab_test):
+	frappe.db.set_value("Lab Test", lab_test, "sms_sent", 1)
 
 
 def send_registration_sms(doc):
