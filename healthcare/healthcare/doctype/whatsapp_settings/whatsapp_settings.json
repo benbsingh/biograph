@@ -1,0 +1,143 @@
+{
+ "actions": [],
+ "creation": "2026-11-30 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "sb_connection",
+  "phone_number_id",
+  "access_token",
+  "api_version",
+  "column_break_conn",
+  "default_country_code",
+  "language_code",
+  "fallback_to_sms",
+  "sb_templates",
+  "tpl_registration",
+  "tpl_appointment_confirmation",
+  "tpl_appointment_reminder",
+  "column_break_tpl",
+  "tpl_lab_emailed",
+  "tpl_lab_printed"
+ ],
+ "module": "Healthcare",
+ "name": "WhatsApp Settings",
+ "owner": "Administrator",
+ "issingle": 1,
+ "istable": 0,
+ "is_submittable": 0,
+ "track_changes": 1,
+ "quick_entry": 0,
+ "editable_grid": 0,
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enable WhatsApp",
+   "default": "0"
+  },
+  {
+   "fieldname": "sb_connection",
+   "fieldtype": "Section Break",
+   "label": "Connection"
+  },
+  {
+   "fieldname": "phone_number_id",
+   "fieldtype": "Data",
+   "label": "Phone Number ID",
+   "mandatory_depends_on": "eval:doc.enabled"
+  },
+  {
+   "fieldname": "access_token",
+   "fieldtype": "Password",
+   "label": "Access Token",
+   "mandatory_depends_on": "eval:doc.enabled"
+  },
+  {
+   "fieldname": "api_version",
+   "fieldtype": "Data",
+   "label": "Graph API Version",
+   "default": "v21.0"
+  },
+  {
+   "fieldname": "column_break_conn",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "default_country_code",
+   "fieldtype": "Data",
+   "label": "Default Country Code",
+   "description": "Used when a patient mobile number has no + prefix, for example +91."
+  },
+  {
+   "fieldname": "language_code",
+   "fieldtype": "Data",
+   "label": "Template Language Code",
+   "default": "en"
+  },
+  {
+   "fieldname": "fallback_to_sms",
+   "fieldtype": "Check",
+   "label": "Fall Back to SMS on Failure",
+   "default": "1"
+  },
+  {
+   "fieldname": "sb_templates",
+   "fieldtype": "Section Break",
+   "label": "Approved Template Names"
+  },
+  {
+   "fieldname": "tpl_registration",
+   "fieldtype": "Data",
+   "label": "Registration"
+  },
+  {
+   "fieldname": "tpl_appointment_confirmation",
+   "fieldtype": "Data",
+   "label": "Appointment Confirmation"
+  },
+  {
+   "fieldname": "tpl_appointment_reminder",
+   "fieldtype": "Data",
+   "label": "Appointment Reminder"
+  },
+  {
+   "fieldname": "column_break_tpl",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "tpl_lab_emailed",
+   "fieldtype": "Data",
+   "label": "Lab Test Emailed"
+  },
+  {
+   "fieldname": "tpl_lab_printed",
+   "fieldtype": "Data",
+   "label": "Lab Test Printed"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 0,
+   "delete": 0,
+   "print": 0,
+   "email": 0,
+   "export": 0,
+   "report": 0,
+   "share": 0
+  }
+ ],
+ "links": [],
+ "states": [],
+ "modified": "2026-11-30 10:00:00.000000",
+ "modified_by": "Administrator",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "document_type": "Setup"
+}

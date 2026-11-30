@@ -373,6 +373,7 @@ var make_dialog = function (frm, emailed, printed) {
 var send_sms = function (vals, frm) {
 	var number = vals.number.value;
 	var message = vals.message.last_value;
+	var alert = vals.result_format.value === "Emailed" ? "lab_emailed" : "lab_printed";
 
 	if (!number || !message) {
 		frappe.throw(
@@ -380,10 +381,12 @@ var send_sms = function (vals, frm) {
 		);
 	}
 	frappe.call({
-		method: "frappe.core.doctype.sms_settings.sms_settings.send_sms",
+		method: "healthcare.healthcare.doctype.healthcare_settings.healthcare_settings.send_lab_test_message",
 		args: {
-			receiver_list: [number],
-			msg: message,
+			lab_test: frm.doc.name,
+			number: number,
+			message: message,
+			alert: alert,
 		},
 		callback: function (r) {
 			if (r.exc) {
