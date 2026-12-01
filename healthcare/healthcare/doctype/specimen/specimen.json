@@ -15,6 +15,7 @@
   "barcode",
   "section_break_auky",
   "patient",
+  "sample",
   "patient_name",
   "column_break_1kvr",
   "patient_age",
@@ -69,6 +70,13 @@
    "options": "Patient"
   },
   {
+   "fieldname": "sample",
+   "fieldtype": "Link",
+   "label": "Sample ID",
+   "options": "Sample Collection",
+   "read_only": 1
+  },
+  {
    "fetch_from": "patient.patient_name",
    "fieldname": "patient_name",
    "fieldtype": "Data",
@@ -112,7 +120,27 @@
    "read": 1,
    "report": 1,
    "role": "System Manager",
-   "share": 1,
+   "share": 0,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Laboratory User",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "role": "LabTest Approver",
+   "write": 1
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Lab Manager",
    "write": 1
   }
  ],

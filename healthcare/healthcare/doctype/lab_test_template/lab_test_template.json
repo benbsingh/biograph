@@ -42,6 +42,7 @@
   "descriptive_test_templates",
   "section_break_group",
   "lab_test_groups",
+  "lab_test_consumables",
   "sample_collection_tab",
   "sb_sample_collection",
   "sample",
@@ -201,6 +202,12 @@
    "fieldname": "lab_test_groups",
    "fieldtype": "Table",
    "options": "Lab Test Group Template"
+  },
+  {
+   "fieldname": "lab_test_consumables",
+   "fieldtype": "Table",
+   "label": "Stock Consumables",
+   "options": "Lab Test Consumable"
   },
   {
    "collapsible": 1,
@@ -418,7 +425,7 @@
    "link_fieldname": "template"
   }
  ],
- "modified": "2025-09-25 13:34:46.895774",
+ "modified": "2026-11-26 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Healthcare",
  "name": "Lab Test Template",
@@ -434,7 +441,7 @@
    "read": 1,
    "report": 1,
    "role": "Healthcare Administrator",
-   "share": 1,
+   "share": 0,
    "write": 1
   },
   {
@@ -444,7 +451,27 @@
    "read": 1,
    "report": 1,
    "role": "Laboratory User",
-   "share": 1
+   "share": 0
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "print": 1,
+   "read": 1,
+   "role": "LabTest Approver"
+  },
+  {
+   "create": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Lab Manager",
+   "write": 1
   }
  ],
  "restrict_to_domain": "Healthcare",
