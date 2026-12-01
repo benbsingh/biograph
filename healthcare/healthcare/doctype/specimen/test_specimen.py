@@ -122,6 +122,32 @@ class TestSpecimen(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			specimen.save()
 
+	def test_new_specimen_cannot_start_accepted_or_rejected(self):
+		patient = frappe.db.get_value("Lab Test", self.lab_test, "patient")
+		for status in ("Accepted", "Rejected"):
+			with self.subTest(status=status):
+				with self.assertRaises(frappe.ValidationError):
+					_insert(
+						{
+							"doctype": "Specimen",
+							"patient": patient,
+							"lab_test": self.lab_test,
+							"accession_status": status,
+							"rejection_reason": "Haemolysed sample",
+						}
+					)
+
+	def test_accession_refuses_non_text_arguments(self):
+		specimen = self._specimen()
+
+		with self.assertRaises(frappe.ValidationError):
+			accession_specimen(specimen.name, ["Accept"])
+		with self.assertRaises(frappe.ValidationError):
+			accession_specimen(specimen.name, "Reject", reason=["Haemolysed sample"])
+
+		specimen.reload()
+		self.assertEqual(specimen.accession_status, "Pending")
+
 	def test_specimen_without_lab_test_is_not_routed(self):
 		specimen = self._specimen(with_test=False)
 

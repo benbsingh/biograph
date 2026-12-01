@@ -22,10 +22,7 @@ class Specimen(Document):
 		self.db_set("barcode", self.name)
 
 	def validate(self):
-		if self.is_new():
-			return
-
-		if self.has_value_changed("accession_status") and not self.flags.accession_action:
+		if self._accession_status_changed() and not self.flags.accession_action:
 			frappe.throw(
 				_("Accession Status can only change through accept or reject, not by editing the Specimen."),
 				title=_("Not Allowed"),
@@ -34,6 +31,12 @@ class Specimen(Document):
 		if self.accession_status == "Rejected" and not (self.rejection_reason or "").strip():
 			frappe.throw(_("A rejection reason is required to reject a specimen."), title=_("Missing Reason"))
 
+	def _accession_status_changed(self):
+		"""A new Specimen may start only as Pending; an existing one changes only when its status differs."""
+		if self.is_new():
+			return self.accession_status not in (None, "", "Pending")
+		return self.has_value_changed("accession_status")
+
 
 @frappe.whitelist()
 def accession_specimen(specimen, decision, reason=None):
@@ -41,9 +44,15 @@ def accession_specimen(specimen, decision, reason=None):
 
 	Reversing a decision needs a second person and is not supported here.
 	"""
+	if not isinstance(specimen, str) or not isinstance(decision, str):
+		frappe.throw(_("Specimen and decision must be text."))
+	if reason is not None and not isinstance(reason, str):
+		frappe.throw(_("Reason must be text."))
 	if decision not in ACCESSION_DECISIONS:
 		frappe.throw(_("Decision must be Accept or Reject."))
 
+	# Lock the row before reading its status so two concurrent decisions cannot both pass the check.
+	frappe.db.get_value("Specimen", specimen, "name", for_update=True)
 	doc = frappe.get_doc("Specimen", specimen)
 	doc.check_permission("write")
 
