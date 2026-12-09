@@ -83,7 +83,7 @@ MATRIX = [
 	{
 		"ref": "R-SP",
 		"doctype": "Specimen",
-		"allow": {"SM": "RCWDP", "LU": "RCWP", "LTA": "RWP", "LM": "RCWP"},
+		"allow": {"SM": "RCWDP", "LU": "RCWP", "LTA": "RW", "LM": "RCWP"},
 	},
 	{
 		"ref": "R-OB",
@@ -539,6 +539,24 @@ class TestLabPermissionMatrix(IntegrationTestCase):
 		self.assertTrue({"Sample Type", "Lab Test Report"} <= set(lab_links))
 		# Lab Test Report is a Script Report; typing it as a DocType gives a dead link.
 		self.assertEqual(lab_links["Lab Test Report"], "Report")
+
+	def test_patient_portal_user_sees_no_lab_menu(self):
+		"""AC-17: a Patient portal user sees no Desk menu item for any Phase 1 lab DocType.
+
+		A workspace with no roles is visible to every user, so it counts as visible to Patient.
+		"""
+		patient_role = ROLE_KEYS["PT"]
+		lab_roles = {row.role for row in frappe.get_doc("Workspace", LAB_WORKSPACE).roles}
+		self.assertNotIn(patient_role, lab_roles)
+
+		for name in frappe.get_all("Workspace", pluck="name"):
+			doc = frappe.get_doc("Workspace", name)
+			roles = {row.role for row in doc.roles}
+			if roles and patient_role not in roles:
+				continue
+			with self.subTest(workspace=name):
+				links = {row.link_to for row in doc.links}
+				self.assertFalse(links & LAB_LINK_TARGETS)
 
 	def test_audit_trail_row_pending(self):
 		"""AC-18: R-AUD is a pending row. It skips and does not fail the run until BR-1.4 creates the DocType."""
