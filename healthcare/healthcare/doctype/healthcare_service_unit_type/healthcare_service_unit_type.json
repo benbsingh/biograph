@@ -21,6 +21,7 @@
 		"item_group",
 		"uom",
 		"no_of_hours",
+		"minimum_billable_qty",
 		"column_break_11",
 		"rate",
 		"description",
@@ -180,6 +181,11 @@
 			"hide_days": 1,
 			"hide_seconds": 1,
 			"label": "Change in Item"
+		},
+		{
+			"fieldname": "minimum_billable_qty",
+			"fieldtype": "Int",
+			"label": "Minimum Billable Quantity"
 		}
 	],
 	"links": [
