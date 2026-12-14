@@ -1437,6 +1437,12 @@ def before_tests():
 
 		setup_healthcare()
 
+	# Patient.create_customer falls back to Selling Settings' customer group. When that is empty,
+	# the fallback is the root group, which Customer validation rejects. The setup wizard normally
+	# sets it, but a test site can reach here without it.
+	if not frappe.db.get_single_value("Selling Settings", "customer_group"):
+		frappe.db.set_single_value("Selling Settings", "customer_group", "Individual")
+
 
 def create_healthcare_service_unit_tree_root(doc, method=None):
 	record = [
