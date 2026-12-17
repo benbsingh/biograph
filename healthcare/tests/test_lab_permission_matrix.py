@@ -439,6 +439,56 @@ class TestLabPermissionMatrix(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			frappe.get_doc("Observation", name).check_permission("share")
 
+	def test_laboratory_user_enters_flagged_result(self):
+		"""BR-1.6: Laboratory User enters a numeric result and the flag is stored.
+
+		Laboratory User creates and saves the lab Observation but cannot submit, cancel or amend
+		it. A user with no role cannot create one.
+		"""
+		company = frappe.get_all("Company", pluck="name", limit=1)[0]
+		if not frappe.db.exists("Observation Template", "_LIMS W5 Glucose"):
+			_insert(
+				{
+					"doctype": "Observation Template",
+					"observation": "_LIMS W5 Glucose",
+					"abbr": "W5GLU",
+					"observation_category": "Laboratory",
+					"permitted_data_type": "Quantity",
+					"observation_reference_range": [
+						{
+							"applies_to": "All",
+							"age": "All",
+							"normal_from": 70,
+							"normal_to": 100,
+							"critical_from": 40,
+							"critical_to": 400,
+						}
+					],
+				}
+			)
+
+		self._run_as("LU")
+		obs = frappe.get_doc(
+			{
+				"doctype": "Observation",
+				"patient": self.fixtures["Patient"],
+				"observation_template": "_LIMS W5 Glucose",
+				"company": company,
+				"observation_category": "Laboratory",
+				"permitted_data_type": "Quantity",
+				"result_data": "150",
+			}
+		)
+		obs.insert()
+		obs.result_data = "500"
+		obs.save()
+		self.assertEqual(frappe.db.get_value("Observation", obs.name, "result_flag"), "Critical")
+
+		self.assertFalse(self._can("LU", "Observation", "submit", obs))
+		self.assertFalse(self._can("LU", "Observation", "cancel", obs))
+		self.assertFalse(self._can("LU", "Observation", "amend", obs))
+		self.assertFalse(self._can("NR", "Observation", "create"))
+
 	def test_lab_manager_role_exists(self):
 		"""Phase 1: the Lab Manager role exists after migrate (Q-1 = A)."""
 		self.assertTrue(frappe.db.exists("Role", ROLE_KEYS["LM"]))

@@ -1,16 +1,22 @@
 # Copyright (c) 2023, healthcare and Contributors
 # See license.txt
 
+import json
+
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import flt, getdate, nowtime
+from frappe.utils import flt, getdate, now_datetime, nowtime
 
 from healthcare.healthcare.doctype.healthcare_settings.healthcare_settings import (
 	get_income_account,
 	get_receivable_account,
 )
 from healthcare.healthcare.doctype.lab_test.test_lab_test import create_practitioner
+from healthcare.healthcare.doctype.observation.observation import (
+	edit_observation,
+	record_observation_result,
+)
 from healthcare.healthcare.doctype.observation_template.test_observation_template import (
 	create_grouped_observation_template,
 	create_observation_template,
@@ -409,3 +415,97 @@ def clear_table():
 			or item_code like '%Cholesterol%'
 	"""
 	)
+
+
+class TestObservationResultFlag(FrappeTestCase):
+	def setUp(self):
+		clear_table()
+		self.patient = create_patient()
+		self.template = create_observation_template("Observation Glucose Flag")
+		self.template.set("observation_reference_range", [])
+		self.template.append(
+			"observation_reference_range",
+			{
+				"applies_to": "All",
+				"age": "All",
+				"normal_from": 70,
+				"normal_to": 100,
+				"critical_from": 40,
+				"critical_to": 400,
+				"reference_from": "70",
+				"reference_to": "100",
+			},
+		)
+		self.template.save()
+
+	def new_lab_observation(self, result):
+		obs = frappe.new_doc("Observation")
+		obs.posting_datetime = now_datetime()
+		obs.patient = self.patient
+		obs.company = "_Test Company"
+		obs.observation_template = self.template.name
+		obs.observation_category = "Laboratory"
+		obs.permitted_data_type = "Quantity"
+		obs.result_data = result
+		obs.insert(ignore_permissions=True)
+		return obs.name
+
+	def stored_flag(self, name):
+		return frappe.db.get_value("Observation", name, "result_flag")
+
+	def test_numeric_above_normal_stores_abnormal(self):
+		name = self.new_lab_observation("150")
+		self.assertEqual(self.stored_flag(name), "Abnormal")
+
+	def test_value_on_normal_upper_bound_stores_normal(self):
+		name = self.new_lab_observation("100")
+		self.assertEqual(self.stored_flag(name), "Normal")
+
+	def test_beyond_critical_stores_critical(self):
+		name = self.new_lab_observation("500")
+		self.assertEqual(self.stored_flag(name), "Critical")
+
+	def test_no_matching_row_saves_with_empty_flag(self):
+		self.template.set("observation_reference_range", [])
+		self.template.save()
+		name = self.new_lab_observation("500")
+		self.assertEqual(self.stored_flag(name), "")
+
+	def test_edit_recomputes_flag(self):
+		name = self.new_lab_observation("80")
+		self.assertEqual(self.stored_flag(name), "Normal")
+		edit_observation(name, "Quantity", "500")
+		self.assertEqual(self.stored_flag(name), "Critical")
+
+	def test_record_observation_result_stores_flag(self):
+		name = self.new_lab_observation("")
+		values = json.dumps([{"observation": name, "result": "150"}])
+		record_observation_result(values)
+		self.assertEqual(self.stored_flag(name), "Abnormal")
+
+	def test_submitted_observation_keeps_stored_flag(self):
+		name = self.new_lab_observation("150")
+		obs = frappe.get_doc("Observation", name)
+		obs.submit()
+		self.assertEqual(self.stored_flag(name), "Abnormal")
+
+	def test_reference_text_is_unchanged_by_range_extraction(self):
+		"""Characterization: the displayed reference string still comes from the same rows."""
+		name = self.new_lab_observation("80")
+		self.assertEqual(frappe.db.get_value("Observation", name, "reference"), "70 - 100")
+
+	def test_backfill_sets_flag_on_draft_and_leaves_submitted(self):
+		from healthcare.patches.v16_0.backfill_observation_result_flag import execute
+
+		draft = self.new_lab_observation("150")
+		submitted = self.new_lab_observation("150")
+		frappe.get_doc("Observation", submitted).submit()
+		# Simulate records saved before the flag existed.
+		frappe.db.set_value("Observation", draft, "result_flag", "", update_modified=False)
+		frappe.db.set_value("Observation", submitted, "result_flag", "", update_modified=False)
+
+		execute()
+		execute()  # idempotent: a second run changes nothing
+
+		self.assertEqual(self.stored_flag(draft), "Abnormal")
+		self.assertEqual(self.stored_flag(submitted), "")

@@ -14,6 +14,11 @@ from erpnext.setup.doctype.terms_and_conditions.terms_and_conditions import (
 	get_terms_and_conditions,
 )
 
+from healthcare.healthcare.doctype.observation.result_flag import (
+	compute_result_flag,
+	get_matching_reference_ranges,
+)
+
 
 class Observation(Document):
 	def validate(self):
@@ -22,6 +27,7 @@ class Observation(Document):
 		self.set_status()
 		self.reference = get_observation_reference(self)
 		self.validate_input()
+		set_result_flag(self)
 
 	def on_update(self):
 		set_diagnostic_report_status(self)
@@ -276,33 +282,21 @@ def get_observation_reference(doc):
 	template_doc = frappe.get_doc("Observation Template", doc.observation_template)
 	display_reference = ""
 
-	for child in template_doc.observation_reference_range:
-		if not child.applies_to == "All":
-			if not child.applies_to == doc.gender:
-				continue
-		if child.age == "Range":
-			day_from = day_to = 0
-			if child.from_age_type == "Months":
-				day_from = float(child.age_from) * 30.436875
-			elif child.from_age_type == "Years":
-				day_from = float(child.age_from) * 365.2425
-			elif child.from_age_type == "Days":
-				day_from = float(child.age_from)
-
-			if child.to_age_type == "Months":
-				day_to = float(child.age_to) * 30.436875
-			elif child.to_age_type == "Years":
-				day_to = float(child.age_to) * 365.2425
-			elif child.to_age_type == "Days":
-				day_to = float(child.age_to)
-
-			if doc.days and float(day_from) <= float(doc.days) <= float(day_to):
-				display_reference += set_reference_string(child)
-
-		elif child.age == "All" or not doc.days:
-			display_reference += set_reference_string(child)
+	for child in get_matching_reference_ranges(doc, template_doc):
+		display_reference += set_reference_string(child)
 
 	return display_reference
+
+
+def set_result_flag(doc):
+	"""Store the abnormal or critical flag on a draft Observation.
+
+	Submitted records keep the flag they were saved with.
+	"""
+	if doc.docstatus != 0:
+		return
+	template_doc = frappe.get_cached_doc("Observation Template", doc.observation_template)
+	doc.result_flag = compute_result_flag(doc, template_doc)
 
 
 def set_reference_string(child):

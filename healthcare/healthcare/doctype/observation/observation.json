@@ -50,6 +50,7 @@
   "result_data",
   "result_text",
   "result_float",
+  "result_flag",
   "result_select",
   "result_datetime",
   "result_time",
@@ -194,6 +195,13 @@
    "fieldtype": "Float",
    "hidden": 1,
    "label": "Result"
+  },
+  {
+   "fieldname": "result_flag",
+   "fieldtype": "Select",
+   "label": "Result Flag",
+   "options": "\nNormal\nAbnormal\nCritical",
+   "read_only": 1
   },
   {
    "fieldname": "reference_doctype",
