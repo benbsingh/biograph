@@ -10,7 +10,9 @@ sudo apt install libcups2-dev redis-server mariadb-client
 
 pip install frappe-bench
 
-branchtoclone=${GITHUB_BASE_REF:-${GITHUB_REF##*/}}
+# Frappe and ERPNext are upstream repos. Use the framework branch matching the app (16.x),
+# not the PR base branch, which exists only in this fork.
+branchtoclone=version-16
 
 git clone https://github.com/frappe/frappe --branch "${branchtoclone}" --depth 1
 bench init --skip-assets --frappe-path ~/frappe --python "$(which python)" frappe-bench

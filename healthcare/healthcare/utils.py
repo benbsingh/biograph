@@ -169,13 +169,13 @@ def get_appointments_to_invoice(patient, company):
 			if appointment.practitioner:
 				details = get_appointment_billing_item_and_rate(appointment)
 				service_item = details.get("service_item")
-				service_name = frappe.db.get_value("Item", service_item, "item_name") if service_item else None
+				service_name = (
+					frappe.db.get_value("Item", service_item, "item_name") if service_item else None
+				)
 				practitioner_charge = details.get("practitioner_charge")
 				income_account = get_income_account(appointment.practitioner, appointment.company)
 
-			coverage_details = get_valid_insurance_coverage_details(
-				appointment.insurance_coverage, company
-			)
+			coverage_details = get_valid_insurance_coverage_details(appointment.insurance_coverage, company)
 			if coverage_details:
 				appointments_to_invoice.append(
 					get_insurance_invoice_line(
@@ -275,9 +275,7 @@ def get_encounters_to_invoice(patient, company):
 					practitioner_charge = details.get("practitioner_charge")
 					income_account = get_income_account(encounter.practitioner, encounter.company)
 
-				coverage_details = get_valid_insurance_coverage_details(
-					encounter.insurance_coverage, company
-				)
+				coverage_details = get_valid_insurance_coverage_details(encounter.insurance_coverage, company)
 				if coverage_details:
 					encounters_to_invoice.append(
 						get_insurance_invoice_line(
@@ -400,9 +398,7 @@ def get_clinical_procedures_to_invoice(patient, company):
 				"Clinical Procedure Template", procedure.procedure_template, ["item", "is_billable"]
 			)
 			if procedure.procedure_template and is_billable:
-				coverage_details = get_valid_insurance_coverage_details(
-					procedure.insurance_coverage, company
-				)
+				coverage_details = get_valid_insurance_coverage_details(procedure.insurance_coverage, company)
 				if coverage_details:
 					clinical_procedures_to_invoice.append(
 						get_insurance_invoice_line(
@@ -578,9 +574,7 @@ def get_therapy_sessions_to_invoice(patient, company):
 			if therapy.therapy_type and frappe.db.get_value(
 				"Therapy Type", therapy.therapy_type, "is_billable"
 			):
-				coverage_details = get_valid_insurance_coverage_details(
-					therapy.insurance_coverage, company
-				)
+				coverage_details = get_valid_insurance_coverage_details(therapy.insurance_coverage, company)
 				if coverage_details:
 					therapy_sessions_to_invoice.append(
 						get_insurance_invoice_line(
@@ -694,11 +688,7 @@ def get_appointment_billing_item_and_rate(doc):
 	if not practitioner_charge and frappe.db.exists("Healthcare Practitioner", doc.get("practitioner")):
 		throw_config_practitioner_charge(is_inpatient, doc.practitioner)
 
-	if (
-		not practitioner_charge
-		and not doc.get("practitioner")
-		and doc.doctype != "Inpatient Record"
-	):
+	if not practitioner_charge and not doc.get("practitioner") and doc.doctype != "Inpatient Record":
 		throw_config_appointment_type_charge(is_inpatient, doc.appointment_type)
 
 	return {"service_item": service_item, "practitioner_charge": practitioner_charge}
@@ -1431,7 +1421,7 @@ def before_tests():
 				"full_name": "Test User",
 				"company_name": "Frappe Care LLC",
 				"timezone": "America/New_York",
-				"company_abbr": "WP",
+				"company_abbr": "FCL",
 				"industry": "Healthcare",
 				"country": "United States",
 				"fy_start_date": f"{current_year}-01-01",
@@ -1446,6 +1436,12 @@ def before_tests():
 		)
 
 		setup_healthcare()
+
+	# Patient.create_customer falls back to Selling Settings' customer group. When that is empty,
+	# the fallback is the root group, which Customer validation rejects. The setup wizard normally
+	# sets it, but a test site can reach here without it.
+	if not frappe.db.get_single_value("Selling Settings", "customer_group"):
+		frappe.db.set_single_value("Selling Settings", "customer_group", "Individual")
 
 
 def create_healthcare_service_unit_tree_root(doc, method=None):
