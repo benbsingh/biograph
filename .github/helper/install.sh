@@ -66,3 +66,6 @@ bench --site test_site execute erpnext.setup.setup_wizard.operations.install_fix
 bench --verbose --site test_site install-app healthcare
 
 
+
+# TEMP diagnostic: list companies on the CI site before tests
+bench --site test_site execute frappe.get_all --kwargs "{'doctype': 'Company', 'fields': ['name', 'abbr', 'creation']}"
