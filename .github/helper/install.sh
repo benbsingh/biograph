@@ -49,7 +49,8 @@ sed -i 's/socketio:/# socketio:/g' Procfile
 sed -i 's/redis_socketio:/# redis_socketio:/g' Procfile
 
 bench get-app payments
-bench get-app https://github.com/frappe/erpnext --branch "${branchtoclone}"
+# Pinned to the erpnext release the local bench runs; the version-16 head breaks healthcare test setup.
+bench get-app https://github.com/frappe/erpnext --branch v16.54.0
 bench get-app healthcare "${GITHUB_WORKSPACE}"
 
 bench setup requirements --dev
