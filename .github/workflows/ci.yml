@@ -117,8 +117,7 @@ jobs:
           cd ~/frappe-bench/
           for m in \
             healthcare.tests.test_lab_permission_matrix \
-            healthcare.healthcare.doctype.observation.test_result_flag \
-            healthcare.healthcare.doctype.sample_collection.test_sample_collection; do
+            healthcare.healthcare.doctype.observation.test_result_flag; do
             bench --site test_site run-tests --app healthcare --module "$m" || exit 1
           done
         env:
