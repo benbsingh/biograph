@@ -68,4 +68,5 @@ bench --verbose --site test_site install-app healthcare
 
 
 # TEMP diagnostic: list companies on the CI site before tests
-bench --site test_site execute frappe.get_all --kwargs "{'doctype': 'Company', 'fields': ['name', 'abbr', 'creation']}"
+DBNAME=$(python3 -c "import json; print(json.load(open('$HOME/frappe-bench/sites/test_site/site_config.json'))['db_name'])")
+mariadb --host 127.0.0.1 --port 3306 -u root -proot "$DBNAME" -e "SELECT name, abbr, creation FROM tabCompany"
