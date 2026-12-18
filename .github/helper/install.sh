@@ -12,6 +12,12 @@ pip install frappe-bench
 
 branchtoclone=${GITHUB_BASE_REF:-${GITHUB_REF##*/}}
 
+# Stacked PRs target branches such as benbsingh/lims-poc-w1 that do not exist on frappe.
+# Fall back to the frappe branch the bench runs.
+if ! git ls-remote --exit-code --heads https://github.com/frappe/frappe "refs/heads/${branchtoclone}" >/dev/null 2>&1; then
+	branchtoclone=version-16
+fi
+
 git clone https://github.com/frappe/frappe --branch "${branchtoclone}" --depth 1
 bench init --skip-assets --frappe-path ~/frappe --python "$(which python)" frappe-bench
 
@@ -43,7 +49,8 @@ sed -i 's/socketio:/# socketio:/g' Procfile
 sed -i 's/redis_socketio:/# redis_socketio:/g' Procfile
 
 bench get-app payments
-bench get-app https://github.com/frappe/erpnext --branch "${branchtoclone}"
+# Pinned to the erpnext release the local bench runs; the version-16 head breaks healthcare test setup.
+bench get-app https://github.com/frappe/erpnext --branch v16.54.0
 bench get-app healthcare "${GITHUB_WORKSPACE}"
 
 bench setup requirements --dev
@@ -53,6 +60,11 @@ bench start &> bench_run_logs.txt &
 
 bench --site test_site reinstall --yes
 
+# erpnext's setup wizard creates the default customer groups and other fixtures that
+# healthcare's install relies on. CI does not run the wizard, so run its fixture install here.
+bench --site test_site execute erpnext.setup.setup_wizard.operations.install_fixtures.install --kwargs "{'country': 'India'}"
+
 bench --verbose --site test_site install-app healthcare
+
 
 
