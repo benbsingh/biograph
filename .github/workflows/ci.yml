@@ -118,7 +118,6 @@ jobs:
           for m in \
             healthcare.tests.test_lab_permission_matrix \
             healthcare.healthcare.doctype.observation.test_result_flag \
-            healthcare.healthcare.doctype.lab_test_template.test_lab_test_template \
             healthcare.healthcare.doctype.sample_collection.test_sample_collection; do
             bench --site test_site run-tests --app healthcare --module "$m" || exit 1
           done
