@@ -59,6 +59,10 @@ bench start &> bench_run_logs.txt &
 
 bench --site test_site reinstall --yes
 
+# erpnext's setup wizard creates the default customer groups and other fixtures that
+# healthcare's install relies on. CI does not run the wizard, so run its fixture install here.
+bench --site test_site execute erpnext.setup.setup_wizard.operations.install_fixtures.install
+
 bench --verbose --site test_site install-app healthcare
 
 
