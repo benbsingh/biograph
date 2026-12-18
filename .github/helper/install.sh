@@ -12,6 +12,12 @@ pip install frappe-bench
 
 branchtoclone=${GITHUB_BASE_REF:-${GITHUB_REF##*/}}
 
+# Stacked PRs target branches such as benbsingh/lims-poc-w1 that do not exist on frappe.
+# Fall back to the frappe branch the bench runs.
+if ! git ls-remote --exit-code --heads https://github.com/frappe/frappe "refs/heads/${branchtoclone}" >/dev/null 2>&1; then
+	branchtoclone=version-16
+fi
+
 git clone https://github.com/frappe/frappe --branch "${branchtoclone}" --depth 1
 bench init --skip-assets --frappe-path ~/frappe --python "$(which python)" frappe-bench
 
